@@ -597,6 +597,21 @@
             }
         }
         const toernooi = new Toernooi(game);
+        // 🥚 EASTER EGG: typ "duck" als commando → een eend van tekens, eendenregen en (1 keer) +5 punten
+        function eendenRegen() {   // 🦆 het regent eendjes!
+            const laag = document.createElement('div'); laag.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:9500;overflow:hidden';
+            for (let i = 0; i < 40; i++) { const d = document.createElement('div'); d.textContent = '🦆'; d.style.cssText = `position:absolute;top:-40px;left:${Math.random() * 100}vw;font-size:${20 + Math.random() * 26}px;transition:transform ${2 + Math.random() * 2}s linear ${Math.random()}s`; laag.appendChild(d); requestAnimationFrame(() => requestAnimationFrame(() => { d.style.transform = `translateY(115vh) rotate(${Math.random() * 720 - 360}deg)`; })); }
+            document.body.appendChild(laag); setTimeout(() => laag.remove(), 5000);
+        }
+        {
+            const oudVerwerk = game.verwerk.bind(game);
+            game.verwerk = () => {
+                if (game.input.value.trim().toLowerCase() !== 'duck') return oudVerwerk();
+                game.input.value = ''; eendenRegen();
+                ['   __', '>(o )___   QUACK!', ' ( ._> /   You found the secret duck!', "  `---'"].forEach(r => game.screen.log(`<pre style="margin:0;color:#facc15">${r}</pre>`, 'log-success'));
+                if (!localStorage.getItem('ag_duck')) { localStorage.setItem('ag_duck', '1'); game.score += 5; game.screen.log('🦆 +5 points (only the first time!)', 'log-success'); game.render(); }
+            };
+        }
         const toernooiStijl = document.createElement('style');
         toernooiStijl.textContent = `#toernooiBord { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 9000; background: rgba(15,23,42,.92); border: 2px solid #facc15; border-radius: 12px;
             padding: 6px 12px; color: #fde68a; font: bold 13px monospace; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 24px); box-sizing: border-box; }
