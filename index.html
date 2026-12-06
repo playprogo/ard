@@ -282,8 +282,19 @@
         async function agDevCheck(code) {
             if (mmDev || !(await isMMDev(code))) return;
             mmDev = true;
-            const b = document.createElement('div'); b.textContent = '💻 DEV • FREE SHOP';
-            b.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:9999;background:#000c;border:2px solid #22c55e;border-radius:10px;padding:4px 10px;color:#4ade80;font:bold 12px monospace';
+            const b = document.createElement('div');
+            b.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:9999;background:#000c;border:2px solid #22c55e;border-radius:10px;padding:5px 8px;color:#4ade80;font:bold 12px monospace;display:flex;gap:4px;flex-wrap:wrap;align-items:center;max-width:calc(100vw - 16px)';
+            const CHEATS = { geheim: '🔍 Secret', punten: '💰 +10', leven: '❤️ +1', schild: '🛡️ Shield', win: '✅ Win round' };
+            b.innerHTML = '💻 DEV • FREE SHOP • 🛠️ ' + Object.entries(CHEATS).map(([c, t]) => `<button data-c="${c}" style="background:#052e16;color:#4ade80;border:1px solid #22c55e;border-radius:6px;padding:3px 7px;cursor:pointer;font:inherit">${t}</button>`).join('');
+            b.addEventListener('click', e => {   // 🛠️ cheats (alleen voor het dev-account)
+                const c = e.target.dataset && e.target.dataset.c; if (!c) return;
+                if (c === 'geheim') game.screen.log(`🛠️ The secret number is ${game.geheim}`, 'log-success');
+                if (c === 'punten') game.score += 10;
+                if (c === 'leven') { game.levens++; game.maxLevens++; }
+                if (c === 'schild') game.schild = true;
+                if (c === 'win') { game.gewonnen(); return; }
+                game.render();
+            });
             document.body.appendChild(b);
         }
         class Shop {
