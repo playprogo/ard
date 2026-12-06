@@ -117,12 +117,34 @@
            ================================================================== */
         body.layout-streamer { --bg-color: #1a0033; --panel-bg: #2d004d; --accent-color: #e000ff; --text-color: #ffffff; }
         body.layout-streamer .game-container { max-width: 850px; }
+        .top-row { display: flex; justify-content: space-between; align-items: center; margin: -8px 0 10px; font-size: 0.85rem; }
+        .cloud-btn { background: transparent; border: 2px solid var(--accent-color); color: var(--text-color); border-radius: 6px; padding: 4px 10px; font-family: inherit; cursor: pointer; }
+        .cmd-box { cursor: pointer; border: 1px solid #333; border-radius: 6px; padding: 8px; user-select: none; }
+        button, .cmd-box { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+        /* 📱 TELEFOON: de panelen onder elkaar, grotere knoppen, en geen inzoomen bij het typen */
+        @media (max-width: 640px) {
+            body { padding: 8px; }
+            .game-container { padding: 12px; border-radius: 10px; }
+            h1 { font-size: 1.15rem; }
+            .stats-bar { flex-wrap: wrap; gap: 6px; font-size: 0.85rem; padding: 8px 10px; }
+            .stats-bar > div { flex: 1 1 45%; }
+            .panels-holder { grid-template-columns: 1fr; }
+            .screen { max-height: 200px; font-size: 0.9rem; }
+            input[type="text"] { font-size: 16px; min-width: 0; }
+            button.send-btn { padding: 12px 16px; }
+            .cmd-box { padding: 12px 4px; font-size: 0.9rem; }
+            .events-table { font-size: 0.7rem; }
+            /* volgorde op de telefoon: eerst het scherm en het invoervak, de tabellen daaronder */
+            .stats-bar { order: 1; } .screen { order: 2; } .hearts-container { order: 3; } .input-area { order: 4; } .cmd-container { order: 5; margin-bottom: 12px; } .panels-holder { order: 6; }
+            body.layout-split .game-container, body.layout-streamer .game-container, body.layout-arcade .game-container, body.layout-pager .game-container { max-width: 100%; }
+        }
     </style>
 </head>
 <body>
     <div class="game-container" id="main-container">
         <!-- 👑 Dynamic Title (Changes live per style) -->
         <h1 id="game-title">Cyberpunk Dashboard 🕹️</h1>
+        <div class="top-row"><span id="mm-profile"></span><button class="cloud-btn" onclick="game.cloud.open()">☁️ CLOUD</button></div>
         
         <div class="stats-bar">
             <div>🪙 Score: <span id="stat-score">0</span></div>
@@ -166,10 +188,10 @@
                 <div style="max-height: 180px; overflow-y: auto;">
                     <table class="events-table">
                         <tr><th>Power-Up</th><th>Description</th><th>Price</th><th>Action</th></tr>
-                        <tr><td>❤️ Life</td><td>Adds +1 extra heart</td><td style="color:var(--warning)">3 pt</td><td><button style="padding:2px 6px; font-size:0.7rem; background:var(--warning); border:none; border-radius:3px; font-weight:bold; cursor:pointer;" onclick="koopItem(1)">BUY</button></td></tr>
-                        <tr><td>🛡️ Shield</td><td>Blocks next mistake</td><td style="color:var(--warning)">4 pt</td><td><button style="padding:2px 6px; font-size:0.7rem; background:var(--warning); border:none; border-radius:3px; font-weight:bold; cursor:pointer;" onclick="koopItem(2)">BUY</button></td></tr>
-                        <tr><td>⚡ Combo</td><td>Forces next round x2</td><td style="color:var(--warning)">5 pt</td><td><button style="padding:2px 6px; font-size:0.7rem; background:var(--warning); border:none; border-radius:3px; font-weight:bold; cursor:pointer;" onclick="koopItem(4)">BUY</button></td></tr>
-                        <tr><td>🔮 Viewer</td><td>Reveals 50% max range</td><td style="color:var(--warning)">6 pt</td><td><button style="padding:2px 6px; font-size:0.7rem; background:var(--warning); border:none; border-radius:3px; font-weight:bold; cursor:pointer;" onclick="koopItem(5)">BUY</button></td></tr>
+                        <tr><td>❤️ Life</td><td>Adds +1 extra heart</td><td style="color:var(--warning)">3 pt</td><td><button style="padding:2px 6px; font-size:0.7rem; background:var(--warning); border:none; border-radius:3px; font-weight:bold; cursor:pointer;" onclick="game.shop.buy(1)">BUY</button></td></tr>
+                        <tr><td>🛡️ Shield</td><td>Blocks next mistake</td><td style="color:var(--warning)">4 pt</td><td><button style="padding:2px 6px; font-size:0.7rem; background:var(--warning); border:none; border-radius:3px; font-weight:bold; cursor:pointer;" onclick="game.shop.buy(2)">BUY</button></td></tr>
+                        <tr><td>⚡ Combo</td><td>Forces next round x2</td><td style="color:var(--warning)">5 pt</td><td><button style="padding:2px 6px; font-size:0.7rem; background:var(--warning); border:none; border-radius:3px; font-weight:bold; cursor:pointer;" onclick="game.shop.buy(4)">BUY</button></td></tr>
+                        <tr><td>🔮 Viewer</td><td>Reveals 50% max range</td><td style="color:var(--warning)">6 pt</td><td><button style="padding:2px 6px; font-size:0.7rem; background:var(--warning); border:none; border-radius:3px; font-weight:bold; cursor:pointer;" onclick="game.shop.buy(5)">BUY</button></td></tr>
                     </table>
                 </div>
             </div>
@@ -180,314 +202,293 @@
 
         <div class="input-area">
             <input type="text" id="user-input" placeholder="Enter guess or dashboard action..." autofocus>
-            <button class="send-btn" onclick="verwerkInvoer()">SEND</button>
+            <button class="send-btn" onclick="game.verwerk()">SEND</button>
         </div>
 
         <!-- Command Dashboard: hint, heal, style -->
         <div class="cmd-container">
             <div class="cmd-title">📜 Command Dashboard (Clickable)</div>
             <div class="cmd-style-fix" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; text-align: center; font-size: 0.85rem;">
-                <div class="cmd-box" id="btn-hint" onclick="gebruikCommando('hint')"><strong>hint</strong><br><span id="lbl-hint">Ready</span></div>
-                <div class="cmd-box" id="btn-heal" onclick="gebruikCommando('heal')"><strong>heal</strong><br><span id="lbl-heal">Ready</span></div>
-                <div class="cmd-box" onclick="gebruikCommando('style')"><strong>style</strong><br>Swap Style</div>
+                <div class="cmd-box" id="btn-hint" onclick="game.command('hint')"><strong>hint</strong><br><span id="lbl-hint">Ready</span></div>
+                <div class="cmd-box" id="btn-heal" onclick="game.command('heal')"><strong>heal</strong><br><span id="lbl-heal">Ready</span></div>
+                <div class="cmd-box" onclick="game.command('style')"><strong>style</strong><br>Swap Style</div>
             </div>
         </div>
     </div>
     <script>
-        let score = 0; let highscore = 0; let streak = 0; let heeftVlam = false;
-        let comboMultiplier = 1; let hackerBrilActief = false;
-        
-        // ⏱️ Cooldown trackers (Rounds remaining before next use)
-        let hintCooldown = 0; 
-        let healCooldown = 0; 
+        'use strict';
+        // =====================================================================
+        // 🕹️ ARCADE GUESSING GAME, gebouwd met OOP (klassen)
+        //   SoundFx   = de piepjes (per stijl een ander geluid)
+        //   Screen    = het scherm: berichten, de score-balk, hartjes, stijlen
+        //   Shop      = de Points Shop
+        //   CloudSave = je highscore bewaren met je M&M-account-code (voor al onze games)
+        //   GuessGame = de baas: rondes, het rad van fortuin, de baas, de belastingcontrole
+        // =====================================================================
+        const STIJLEN = [   // [css-klasse, titel]
+            ['', 'Cyberpunk Dashboard 🕹️'], ['layout-arcade', 'Retro Cabinet 🕹️'], ['layout-split', 'Split-Screen HUD ⚡'],
+            ['layout-pager', 'Tamagotchi Pager 📟'], ['layout-hud', 'Spy HUD 🕶️'], ['layout-streamer', 'Streamer Overlay 👑']
+        ];
 
-        let maxGetal = 10; let levens = 3; let maxLevens = 3;
-        let geheimGetal = 0; let beurten = 0; 
-        let isShopOpen = true; 
-        let belastingInBehandeling = false; let belastingAntwoord = 0;
-        let actueelThema = 0;
-        let blokkeerInvoer = false;
-        
-        // 👿 Boss Fight variables
-        let rondeTeller = 0;
-        let isBossRound = false;
-
-        const screen = document.getElementById('game-screen');
-        const userInput = document.getElementById('user-input');
-
-        userInput.addEventListener("keyup", function(e) {
-            if (e.key === "Enter") { verwerkInvoer(); }
-        });
-
-        function log(tekst, type = '') {
-            const div = document.createElement('div');
-            div.className = `log-entry ${type}`; div.innerHTML = tekst;
-            screen.appendChild(div); screen.scrollTop = screen.scrollHeight;
-        }
-
-        // 🛠️ FUNCTIE: Transforms the UI and changes the English titles live!
-        function wisselThema() {
-            actueelThema = (actueelThema + 1) % 6;
-            document.body.className = '';
-            const titelElement = document.getElementById('game-title');
-            
-            // Keep the Boss name if the player is switching styles during a boss battle!
-            if (isBossRound) {
-                titelElement.innerText = "👿 BOSS FIGHT 👿";
-            } else {
-                if (actueelThema === 1) { document.body.classList.add('layout-arcade'); titelElement.innerText = "Retro Cabinet 🕹️"; }
-                else if (actueelThema === 2) { document.body.classList.add('layout-split'); titelElement.innerText = "Split-Screen HUD ⚡"; }
-                else if (actueelThema === 3) { document.body.classList.add('layout-pager'); titelElement.innerText = "Tamagotchi Pager 📟"; }
-                else if (actueelThema === 4) { document.body.classList.add('layout-hud'); titelElement.innerText = "Spy HUD 🕶️"; }
-                else if (actueelThema === 5) { document.body.classList.add('layout-streamer'); titelElement.innerText = "Streamer Overlay 👑"; }
-                else { titelElement.innerText = "Cyberpunk Dashboard 🕹️"; }
-            }
-            updateStatsUI();
-        }
-
-        function gebruikCommando(cmd) {
-            userInput.value = cmd; verwerkInvoer();
-        }
-
-        function updateStatsUI() {
-            document.getElementById('stat-score').innerText = score;
-            document.getElementById('stat-high').innerText = highscore;
-            document.getElementById('stat-streak').innerText = streak;
-            document.getElementById('stat-combo').innerText = 'x' + comboMultiplier;
-            document.getElementById('visual-vlam').innerText = heeftVlam ? '🔥' : '🖤';
-            document.getElementById('visual-vlam').className = heeftVlam ? 'vlam' : '';
-
-            let heartsHtml = '';
-            for (let i = 0; i < maxLevens; i++) {
-                heartsHtml += (i < levens) ? '<span class="heart">❤️</span>' : '<span class="heart-empty">🖤</span>';
-            }
-            document.getElementById('hearts-display').innerHTML = heartsHtml;
-
-            // ⏱️ Update Cooldown Labels on the dashboard
-            const lblHint = document.getElementById('lbl-hint');
-            if (hintCooldown > 0) { lblHint.innerText = `CD: ${hintCooldown} rnds`; document.getElementById('btn-hint').style.opacity = "0.5"; }
-            else { lblHint.innerText = "Ready"; document.getElementById('btn-hint').style.opacity = "1"; }
-
-            const lblHeal = document.getElementById('lbl-heal');
-            if (healCooldown > 0) { lblHeal.innerText = `CD: ${healCooldown} rnds`; document.getElementById('btn-heal').style.opacity = "0.5"; }
-            else { lblHeal.innerText = "Ready"; document.getElementById('btn-heal').style.opacity = "1"; }
-        }
-
-        // 📢 STYLE-SPECIFIC AUDIO ENGINE: Generates custom waves per theme!
-        function speelGeluid(type) {
-            const ctx = new (window.AudioContext || window.webkitAudioContext)(); if(!ctx) return;
-            const osc = ctx.createOscillator(); const gain = ctx.createGain();
-            osc.connect(gain); gain.connect(ctx.destination);
-            
-            let waveType = 'triangle'; let baseVol = 0.2;
-            if (document.body.classList.contains('layout-arcade')) { waveType = 'sawtooth'; baseVol = 0.15; }
-            else if (document.body.classList.contains('layout-pager')) { waveType = 'square'; baseVol = 0.1; }
-            else if (document.body.classList.contains('layout-hud')) { waveType = 'sine'; baseVol = 0.25; }
-            osc.type = waveType;
-
-            if (type === 'winst') {
-                osc.frequency.setValueAtTime(440, ctx.currentTime);
-                osc.frequency.setValueAtTime(554, ctx.currentTime + 0.1);
-                osc.frequency.setValueAtTime(659, ctx.currentTime + 0.2);
-                gain.gain.setValueAtTime(baseVol, ctx.currentTime); osc.start(); osc.stop(ctx.currentTime + 0.3);
-            } else if (type === 'fout') {
-                osc.frequency.setValueAtTime(150, ctx.currentTime);
-                gain.gain.setValueAtTime(baseVol + 0.05, ctx.currentTime); osc.start(); osc.stop(ctx.currentTime + 0.15);
-            } else if (type === 'alarm') {
-                osc.frequency.setValueAtTime(600, ctx.currentTime);
-                osc.frequency.linearRampToValueAtTime(300, ctx.currentTime + 0.2);
-                gain.gain.setValueAtTime(baseVol, ctx.currentTime); osc.start(); osc.stop(ctx.currentTime + 0.2);
+        class SoundFx {
+            constructor() { this.ctx = null; }
+            play(type) {
+                try {
+                    if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                    const ctx = this.ctx, osc = ctx.createOscillator(), gain = ctx.createGain(), t = ctx.currentTime;
+                    osc.connect(gain); gain.connect(ctx.destination);
+                    const b = document.body.classList;
+                    osc.type = b.contains('layout-arcade') ? 'sawtooth' : b.contains('layout-pager') ? 'square' : b.contains('layout-hud') ? 'sine' : 'triangle';
+                    const vol = b.contains('layout-pager') ? 0.1 : b.contains('layout-arcade') ? 0.15 : b.contains('layout-hud') ? 0.25 : 0.2;
+                    if (type === 'winst') { osc.frequency.setValueAtTime(440, t); osc.frequency.setValueAtTime(554, t + 0.1); osc.frequency.setValueAtTime(659, t + 0.2); gain.gain.setValueAtTime(vol, t); osc.start(); osc.stop(t + 0.3); }
+                    else if (type === 'fout') { osc.frequency.setValueAtTime(150, t); gain.gain.setValueAtTime(vol + 0.05, t); osc.start(); osc.stop(t + 0.15); }
+                    else { osc.frequency.setValueAtTime(600, t); osc.frequency.linearRampToValueAtTime(300, t + 0.2); gain.gain.setValueAtTime(vol, t); osc.start(); osc.stop(t + 0.2); }
+                } catch (e) { /* geen geluid: niet erg */ }
             }
         }
-        function startNieuweRonde() {
-            screen.innerHTML = '';
-            maxGetal = 10; levens = 3; maxLevens = 3; beurten = 0; isShopOpen = true; blokkeerInvoer = false; mSwapModus = false; lavaModus = false;
-            isBossRound = false;
-            
-            rondeTeller++;
-            userInput.placeholder = "Enter guess or dashboard action...";
 
-            // ⏱️ Decrease cooldowns at the start of each new round
-            if (hintCooldown > 0) hintCooldown--;
-            if (healCooldown > 0) healCooldown--;
+        class Screen {
+            constructor() { this.el = document.getElementById('game-screen'); this.stijl = 0; }
+            log(tekst, type = '') { const d = document.createElement('div'); d.className = `log-entry ${type}`; d.innerHTML = tekst; this.el.appendChild(d); this.el.scrollTop = this.el.scrollHeight; }
+            clear() { this.el.innerHTML = ''; }
+            title(baas) { document.getElementById('game-title').innerText = baas ? '👿 BOSS FIGHT 👿' : STIJLEN[this.stijl][1]; }
+            nextStyle(baas) {
+                this.stijl = (this.stijl + 1) % STIJLEN.length;
+                document.body.className = STIJLEN[this.stijl][0];
+                localStorage.setItem('ag_stijl', this.stijl);
+                this.title(baas);
+            }
+            render(g) {
+                const $ = id => document.getElementById(id);
+                $('stat-score').innerText = g.score; $('stat-high').innerText = g.highscore; $('stat-streak').innerText = g.streak; $('stat-combo').innerText = 'x' + g.combo;
+                $('visual-vlam').innerText = g.vlam ? '🔥' : '🖤';
+                $('hearts-display').innerHTML = Array.from({ length: g.maxLevens }, (_, i) => i < g.levens ? '<span class="heart">❤️</span>' : '<span class="heart-empty">🖤</span>').join('') + (g.schild ? ' <span title="Shield">🛡️</span>' : '');
+                [['hint', g.hintCooldown, g.blind], ['heal', g.healCooldown, false]].forEach(([n, cd, dicht]) => {
+                    $(`lbl-${n}`).innerText = dicht ? 'Locked 🔒' : cd > 0 ? `CD: ${cd} rnds` : 'Ready';
+                    $(`btn-${n}`).style.opacity = cd > 0 || dicht ? '0.5' : '1';
+                });
+            }
+        }
 
-            // 👿 THE ULTIMATE 1-100 BOSS FIGHT MODE (Every 5th round)
-            if (rondeTeller % 5 === 0) {
-                isBossRound = true;
-                maxGetal = 100; // 🛠️ UPGRADE: Range expanded to 100!
-                levens = maxLevens = 10; // 🛠️ UPGRADE: 10 hearts granted for the fight!
-                document.getElementById('game-title').innerText = "👿 BOSS FIGHT 👿";
-                speelGeluid('alarm');
-                log(`👿 ANGERY BOSS APPEARED! 👿`, 'log-danger');
-                log(`👿 Boss: 'Defeat me now for a massive +10 points bonus! Guess between 1 and 100!'`, 'log-danger');
-            } else {
-                // Restore title to the active theme style without changing the layout colors
-                const titelElement = document.getElementById('game-title');
-                if (actueelThema === 1) { titelElement.innerText = "Retro Cabinet 🕹️"; }
-                else if (actueelThema === 2) { titelElement.innerText = "Split-Screen HUD ⚡"; }
-                else if (actueelThema === 3) { titelElement.innerText = "Tamagotchi Pager 📟"; }
-                else if (actueelThema === 4) { titelElement.innerText = "Spy HUD 🕶️"; }
-                else if (actueelThema === 5) { titelElement.innerText = "Streamer Overlay 👑"; }
-                else { titelElement.innerText = "Cyberpunk Dashboard 🕹️"; }
-                
-                // 💸 Tax audit check (Only in normal rounds)
-                if (score > 5 && Math.random() < 0.20) {
-                    belastingInBehandeling = true; speelGeluid('alarm');
-                    let a = Math.floor(Math.random() * 10) + 1; let b = Math.floor(Math.random() * 10) + 1;
-                    belastingAntwoord = a * b;
-                    log(`📬 BLUE ENVELOPE: THE TAX AUDIT HAS ARRIVED! 💸`, 'log-warning');
-                    log(`🗣️ Inspector: 'Solve this immediately or lose 30% of your points: <strong>${a} x ${b} = ?</strong>'`, 'log-warning');
-                    updateStatsUI(); return;
+        class Shop {
+            static ITEMS = { 1: ['❤️ Life', 3], 2: ['🛡️ Shield', 4], 4: ['⚡ Combo', 5], 5: ['🔮 Viewer', 6] };
+            constructor(game) { this.game = game; }
+            buy(id) {
+                const g = this.game, [naam, prijs] = Shop.ITEMS[id] || [];
+                if (!naam) return;
+                if (g.score < prijs) { g.screen.log('❌ Not enough points for this item!', 'log-danger'); return; }
+                g.score -= prijs;
+                if (id === 1) { g.levens++; g.maxLevens++; g.screen.log('💖 Item purchased: +1 Extra Life!', 'log-success'); }
+                if (id === 2) { g.schild = true; g.screen.log('🛡️ Item purchased: Shield! Your next mistake is blocked.', 'log-success'); }
+                if (id === 4) { g.combo = 2; g.screen.log('⚡ Item purchased: Combo Injector! x2 Score Multiplier for this round!', 'log-success'); }
+                if (id === 5) {   // 🔮 vertelt nu de WAARHEID: in welke helft zit het getal?
+                    const h = Math.floor(g.maxGetal / 2);
+                    g.screen.log(g.geheim <= h ? `🔮 Viewer: the number is between 1 and ${h}!` : `🔮 Viewer: the number is between ${h + 1} and ${g.maxGetal}!`, 'log-success');
                 }
-
-                // Wheel of Fortune check
-                if (Math.random() < 0.15) {
-                    speelGeluid('alarm');
-                    rollRadVanFortuin();
-                } else {
-                    log(`✨ Welcome to the Guessing Game! I have a number between 1 and ${maxGetal} in my mind.`, 'log-system');
-                    if (comboMultiplier > 1) log(`⚡ COMBO ACTIVE: x${comboMultiplier} Score Multiplier is running!`, 'log-success');
-                }
+                g.render();
             }
-            
-            if (!mSwapModus) {
-                geheimGetal = Math.floor(Math.random() * maxGetal) + 1;
-            }
-            updateStatsUI();
         }
 
-        function rollRadVanFortuin() {
-            let r = Math.floor(Math.random() * 100) + 1;
-            log(`🎡 THE WHEEL OF FORTUNE IS SPINNING...`, 'log-warning');
-            
-            if (r <= 55) {
-                if (Math.random() < 0.5) { levens = maxLevens = 5; log(`🟢 LUCKY ROUND! You start with 5 lives!`, 'log-success'); }
-                else { log(`🟢 BLIND GUESS! Dashboard helper commands are locked this round!`, 'log-danger'); }
-            } else if (r <= 85) {
-                let w = Math.floor(Math.random() * 4);
-                if (w === 0) { maxGetal = 20; levens = maxLevens = 5; log(`🔵 DOUBLE OR NOTHING! (1-20, huge multiplier on win!)`, 'log-warning'); }
-                // 🛠️ FIX: Systeem liegt niet meer, geeft nu gewoon een stabiele System Fault ronde
-                else if (w === 1) { log(`🔵 SYSTEM FAULT! Interface sensors are slightly unstable, but hints work fine!`, 'log-warning'); }
-                else if (w === 2) { streak += 3; heeftVlam = true; log(`🔵 STREAK BOOST! +3 free streaks granted instantly!`, 'log-success'); }
-                else { log(`🔵 MAGIC HINT! Activating your hint will eliminate 4 wrong numbers.`, 'log-success'); }
-            } else if (r <= 97) {
-                let w = Math.floor(Math.random() * 3);
-                if (w === 0) { maxGetal = 50; levens = maxLevens = 6; log(`🟣 MEGA NUMBER! Guess between 1 and 50! Bonus points on win.`, 'log-warning'); }
-                else if (w === 1) { log(`🟣 VAMPIRISM! Infinite heals allowed, but each heal costs 1 score point!`, 'log-danger'); }
-                else { levens = maxLevens = 1; log(`🟣 SUDDEN DEATH! Only 1 life this round! Watch your step!`, 'log-danger'); }
-            } else if (r <= 99) {
-                log(`👑 JACKPOT ROUND! Normal rules, but you score a massive +10 bonus points on win!`, 'log-success');
-            } else {
-                let w = Math.floor(Math.random() * 4);
-                if (w === 0) { maxGetal = 5; levens = maxLevens = 10; log(`🔮 MYTHIC EVENT: GOD MODE! Numbers 1-5, 10 lives, +20pt on win!`, 'log-success'); }
-                else if (w === 1) { log(`🔮 MYTHIC EVENT: TIME TRAVEL! If you crash, time rewinds for a free 2nd chance!`, 'log-success'); }
-                else if (w === 2) {
-                    mSwapModus = true; mindswapLaag = 1; mindswapHoog = 10; mindswapPogingen = 3; mindswapGok = 5;
-                    log(`🔮 MYTHIC EVENT: MINDSWAP! Think of a number in your head!`, 'log-warning');
-                    log(`🤖 Computer: 'My first prediction is: <strong>${mindswapGok}</strong>'`, 'log-warning');
-                } else {
-                    lavaModus = true; log(`🔮 MYTHIC EVENT: THE FLOOR IS LAVA! You have exactly 5 seconds per guess! Win +20pt!`, 'log-danger');
+        /** ☁️ highscore bewaren met je M&M-account-code (werkt in al onze games) */
+        class CloudSave {
+            static URL = 'https://kingdom-devense.vercel.app/api/cloud-save';
+            static LETTERS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+            constructor(game) { this.game = game; this.code = localStorage.getItem('ag_cloud') || ''; }
+            async ask(action, data, box = 'ag') {
+                const r = await fetch(CloudSave.URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: action === 'save', body: JSON.stringify({ action, code: this.code, game: box, data }) });
+                return { status: r.status, json: await r.json().catch(() => ({})) };
+            }
+            async load() {
+                if (!this.code) return;
+                try {
+                    const r = await this.ask('load');
+                    if (r.status === 200 && r.json.data) { const h = Number(r.json.data.highscore) || 0; if (h > this.game.highscore) { this.game.highscore = h; this.game.bewaarHigh(); this.game.render(); } }
+                    this.save(); this.profile();
+                } catch (e) { /* offline */ }
+            }
+            save() { if (this.code) this.ask('save', { highscore: this.game.highscore }).catch(() => {}); }
+            async profile() {   // 👤 je M&M-naam en emoji bovenin
+                try {
+                    const r = await this.ask('load', undefined, 'mm');
+                    if (r.status !== 200 || !r.json.data) return;
+                    const E = ['Turbo', 'Brave', 'Mega', 'Super', 'Sneaky', 'Golden', 'Frosty', 'Fire', 'Shadow', 'Lucky', 'Royal', 'Cosmic', 'Pixel', 'Thunder', 'Silent', 'Crazy', 'Epic', 'Tiny', 'Giant', 'Ninja', 'Rocket', 'Iron', 'Crystal', 'Laser', 'Magic', 'Speedy', 'Mighty', 'Happy', 'Wild', 'Atomic', 'Play', 'Fly'];
+                    const T = ['Blob', 'Knight', 'Tower', 'Dragon', 'Wizard', 'Archer', 'Cannon', 'Ranger', 'Bob', 'King', 'Queen', 'Builder', 'Slayer', 'Popper', 'Hero', 'Guard', 'Titan', 'Sniper', 'Tesla', 'Robot', 'Golem', 'Ghost', 'Fox', 'Panda', 'Tiger', 'Falcon', 'Shark', 'Comet', 'Storm', 'Legend', 'Pro', 'dron'];
+                    const [a, b, n] = String(r.json.data.nick).split('.');
+                    if (E[a] && T[b]) document.getElementById('mm-profile').textContent = `${r.json.data.icon} ${E[a]}${T[b]}${n === '00' ? '' : Number(n)}`;
+                } catch (e) { /* */ }
+            }
+            open() {
+                const t = prompt(`☁️ CLOUD SAVE\n${this.code ? `Your code: ${this.code.replace(/(.{4})(?=.)/g, '$1-')}\n\n` : 'Leave empty and press OK to make a NEW code.\n'}Type a code (your M&M account code works too!):`, '');
+                if (t === null) return;
+                const c = t.toUpperCase().replace(/[^A-Z0-9]/g, '');
+                if (!c && !this.code) { const b = crypto.getRandomValues(new Uint8Array(32)); let code = ''; for (const x of b) if (x < 248 && code.length < 12) code += CloudSave.LETTERS[x % 31]; this.code = code; }
+                else if (c.length === 12 && [...c].every(ch => CloudSave.LETTERS.includes(ch))) this.code = c;
+                else if (c) { alert('❌ A code has 12 letters/numbers'); return; }
+                localStorage.setItem('ag_cloud', this.code);
+                alert(`✅ Cloud save is ON!\nYour code: ${this.code.replace(/(.{4})(?=.)/g, '$1-')}\nWrite it down!`);
+                this.load();
+            }
+        }
+
+        class GuessGame {
+            constructor() {
+                this.screen = new Screen(); this.sound = new SoundFx(); this.shop = new Shop(this); this.cloud = new CloudSave(this);
+                this.score = 0; this.highscore = Number(localStorage.getItem('ag_high')) || 0; this.streak = 0; this.vlam = false; this.combo = 1;
+                this.hintCooldown = 0; this.healCooldown = 0; this.ronde = 0;
+                this.input = document.getElementById('user-input');
+                this.input.addEventListener('keyup', e => { if (e.key === 'Enter') this.verwerk(); });
+                const st = Number(localStorage.getItem('ag_stijl')) || 0;
+                for (let i = 0; i < st; i++) this.screen.nextStyle(false);
+            }
+            render() { this.screen.render(this); }
+            bewaarHigh() { localStorage.setItem('ag_high', this.highscore); }
+            command(cmd) { this.input.value = cmd; this.verwerk(); }
+            /** alles terug op de standaard voor een nieuwe ronde */
+            resetRonde() {
+                Object.assign(this, { maxGetal: 10, levens: 3, maxLevens: 3, beurten: 0, blokkeer: false, baas: false, belasting: false,
+                    blind: false, magie: false, vampier: false, tijdreis: false, lava: false, mindswap: null });
+                clearInterval(this.lavaTimer);
+            }
+            nieuweRonde() {
+                this.screen.clear(); this.resetRonde();
+                this.ronde++;
+                if (this.hintCooldown > 0) this.hintCooldown--;
+                if (this.healCooldown > 0) this.healCooldown--;
+                if (this.ronde % 5 === 0) {   // 👿 elke 5e ronde: de baas (1-100, 10 levens)
+                    this.baas = true; this.maxGetal = 100; this.levens = this.maxLevens = 10;
+                    this.sound.play('alarm');
+                    this.screen.log('👿 ANGRY BOSS APPEARED! 👿', 'log-danger');
+                    this.screen.log('👿 Boss: \'Defeat me now for a massive +10 points bonus! Guess between 1 and 100!\'', 'log-danger');
+                } else if (this.score > 5 && Math.random() < 0.2) {   // 💸 de belastingcontrole: een rekensom
+                    this.belasting = true; this.sound.play('alarm');
+                    const a = Math.ceil(Math.random() * 10), b = Math.ceil(Math.random() * 10);
+                    this.belastingAntwoord = a * b;
+                    this.screen.log('📬 BLUE ENVELOPE: THE TAX AUDIT HAS ARRIVED! 💸', 'log-warning');
+                    this.screen.log(`🗣️ Inspector: 'Solve this immediately or lose 30% of your points: <strong>${a} x ${b} = ?</strong>'`, 'log-warning');
+                } else if (Math.random() < 0.15) { this.sound.play('alarm'); this.radVanFortuin(); }
+                else {
+                    this.screen.log(`✨ Welcome to the Guessing Game! I have a number between 1 and ${this.maxGetal} in my mind.`, 'log-system');
+                    if (this.combo > 1) this.screen.log(`⚡ COMBO ACTIVE: x${this.combo} Score Multiplier is running!`, 'log-success');
+                }
+                this.screen.title(this.baas);
+                this.geheim = Math.floor(Math.random() * this.maxGetal) + 1;
+                this.input.placeholder = this.mindswap ? 'Type: higher / lower / yes' : 'Enter guess or dashboard action...';
+                this.render();
+            }
+            /** 🎡 het rad: een gratis willekeurige regel voor deze ronde */
+            radVanFortuin() {
+                const r = Math.ceil(Math.random() * 100), w = n => Math.floor(Math.random() * n), log = (t, k) => this.screen.log(t, k);
+                log('🎡 THE WHEEL OF FORTUNE IS SPINNING...', 'log-warning');
+                if (r <= 55) {
+                    if (Math.random() < 0.5) { this.levens = this.maxLevens = 5; log('🟢 LUCKY ROUND! You start with 5 lives!', 'log-success'); }
+                    else { this.blind = true; log('🟢 BLIND GUESS! Hints are locked this round!', 'log-danger'); }
+                } else if (r <= 85) {
+                    const k = w(4);
+                    if (k === 0) { this.maxGetal = 20; this.levens = this.maxLevens = 5; this.dubbel = true; log('🔵 DOUBLE OR NOTHING! (1-20, x2 points on win!)', 'log-warning'); }
+                    else if (k === 1) log('🔵 SYSTEM FAULT! Interface sensors are slightly unstable, but hints work fine!', 'log-warning');
+                    else if (k === 2) { this.streak += 3; this.vlam = true; log('🔵 STREAK BOOST! +3 free streaks granted instantly!', 'log-success'); }
+                    else { this.magie = true; log('🔵 MAGIC HINT! Your hint this round tells you a small range!', 'log-success'); }
+                } else if (r <= 97) {
+                    const k = w(3);
+                    if (k === 0) { this.maxGetal = 50; this.levens = this.maxLevens = 6; log('🟣 MEGA NUMBER! Guess between 1 and 50! Bonus points on win.', 'log-warning'); }
+                    else if (k === 1) { this.vampier = true; log('🟣 VAMPIRISM! Heal as often as you want, but every heal costs 1 point!', 'log-danger'); }
+                    else { this.levens = this.maxLevens = 1; log('🟣 SUDDEN DEATH! Only 1 life this round! Watch your step!', 'log-danger'); }
+                } else if (r <= 99) { this.jackpot = true; log('👑 JACKPOT ROUND! Normal rules, but you score +10 bonus points on win!', 'log-success'); }
+                else {
+                    const k = w(4);
+                    if (k === 0) { this.maxGetal = 5; this.levens = this.maxLevens = 10; this.god = true; log('🔮 MYTHIC EVENT: GOD MODE! Numbers 1-5, 10 lives, +20pt on win!', 'log-success'); }
+                    else if (k === 1) { this.tijdreis = true; log('🔮 MYTHIC EVENT: TIME TRAVEL! If you crash, time rewinds for a free 2nd chance!', 'log-success'); }
+                    else if (k === 2) { this.mindswap = { laag: 1, hoog: 10, gok: 5, pogingen: 4 }; log('🔮 MYTHIC EVENT: MINDSWAP! Think of a number from 1 to 10. The computer guesses!', 'log-warning'); log('🤖 Computer: \'Is it <strong>5</strong>? Type higher, lower or yes.\'', 'log-warning'); }
+                    else { this.lava = true; this.startLava(); log('🔮 MYTHIC EVENT: THE FLOOR IS LAVA! 5 seconds per guess! Win +20pt!', 'log-danger'); }
                 }
             }
-            updateStatsUI();
-        }
-        function verwerkInvoer() {
-            if (blokkeerInvoer) return;
-            let inv = userInput.value.trim(); userInput.value = '';
-            if (inv === '') return;
-
-            if (inv.toLowerCase() === 'style') { wisselThema(); return; }
-            
-            // 💡 HINT COMMANDO WITH ACTIVE 3-ROUND COOLDOWN (TRUTHFUL)
-            if (inv.toLowerCase() === 'hint') {
-                if (hintCooldown > 0) {
-                    log(`❌ Action Blocked! Hint is on cooldown. Wait ${hintCooldown} more round(s)!`, 'log-danger');
-                    return;
+            /** 🌋 lava: elke 5 seconden zonder gok = 1 leven kwijt */
+            startLava() {
+                this.lavaTijd = 5; clearInterval(this.lavaTimer);
+                this.lavaTimer = setInterval(() => {
+                    if (this.blokkeer) return;
+                    this.lavaTijd--;
+                    if (this.lavaTijd <= 0) { this.lavaTijd = 5; this.screen.log('🌋 Too slow! The lava burns: -1 life!', 'log-danger'); this.fout(); }
+                }, 1000);
+            }
+            volgendeRonde(tekst) { this.render(); this.blokkeer = true; this.screen.log(tekst, 'log-system'); setTimeout(() => this.nieuweRonde(), 1500); }
+            /** een fout antwoord (het schild vangt hem op) */
+            fout() {
+                this.sound.play('fout');
+                if (this.schild) { this.schild = false; this.screen.log('🛡️ Your shield blocked the mistake!', 'log-success'); this.render(); return; }
+                this.levens--; this.render();
+                if (this.levens > 0) return;
+                if (this.tijdreis) { this.tijdreis = false; this.levens = this.maxLevens; this.screen.log('⏳ TIME TRAVEL! Time rewinds... you get a 2nd chance!', 'log-success'); this.render(); return; }
+                this.screen.log(`💥 GAME OVER! The secret number was: ${this.geheim}`, 'log-danger');
+                if (this.score > 0) this.score--;
+                if (this.streak >= 2 && this.vlam) { this.vlam = false; this.screen.log('🖤 Flame OUT! Streak saved.', 'log-warning'); }
+                else { this.streak = 0; this.vlam = false; this.screen.log('💥 RESET: Your streak dropped back to 0!', 'log-danger'); }
+                clearInterval(this.lavaTimer);
+                this.volgendeRonde('⏱️ Game restarting automatically...');
+            }
+            gewonnen() {
+                this.sound.play('winst');
+                this.screen.log(`🎉 CORRECT! The secret number was indeed ${this.geheim}!`, 'log-success');
+                let winst = (this.baas ? 10 : 1) * this.combo * (this.dubbel ? 2 : 1);
+                if (this.beurten === 1) winst += 2;
+                if (this.jackpot) winst += 10;
+                if (this.god || this.lava) winst += 20;
+                this.score += winst;
+                if (this.baas) this.screen.log('👿 BOSS DEFEATED! You crushed the boss and secured massive bonus points!', 'log-success');
+                this.combo = this.beurten === 1 ? 3 : this.beurten === 2 ? 2 : 1;
+                if (this.combo > 1) this.screen.log(`⚡ x${this.combo} combo multiplier earned!`, 'log-success');
+                this.streak++; this.vlam = this.streak >= 2;
+                if (this.score > this.highscore) { this.highscore = this.score; this.bewaarHigh(); this.cloud.save(); }
+                this.dubbel = this.jackpot = this.god = false;
+                clearInterval(this.lavaTimer);
+                this.volgendeRonde('⏱️ Next round starting automatically...');
+            }
+            verwerk() {
+                if (this.blokkeer) return;
+                const inv = this.input.value.trim(), kl = inv.toLowerCase(); this.input.value = '';
+                if (!inv) return;
+                if (kl === 'style') { this.screen.nextStyle(this.baas); this.render(); return; }
+                if (kl === 'hint') {
+                    if (this.blind) { this.screen.log('🔒 BLIND GUESS: no hints this round!', 'log-danger'); return; }
+                    if (this.hintCooldown > 0) { this.screen.log(`❌ Action Blocked! Hint is on cooldown. Wait ${this.hintCooldown} more round(s)!`, 'log-danger'); return; }
+                    if (this.magie) { const van = Math.max(1, this.geheim - 2), tot = Math.min(this.maxGetal, van + 4); this.screen.log(`🪄 MAGIC HINT: the number is between ${van} and ${tot}!`, 'log-success'); }
+                    else this.screen.log(this.geheim % 2 === 0 ? '🪄 HINT: The secret number is EVEN!' : '🪄 HINT: The secret number is ODD!', 'log-success');
+                    this.hintCooldown = 4; this.render(); return;
                 }
-                // 🛠️ FIX: Spreekt nu ALTIJD de waarheid, ook tijdens System Fault!
-                log(geheimGetal % 2 === 0 ? `🪄 HINT: The secret number is EVEN!` : `🪄 HINT: The secret number is ODD!`, 'log-success');
-                hintCooldown = 4; // Sets a 3-round cooldown after this round starts
-                updateStatsUI();
-                return;
-            }
-
-            // 💖 HEAL COMMANDO WITH ACTIVE 3-ROUND COOLDOWN
-            if (inv.toLowerCase() === 'heal') {
-                if (healCooldown > 0) {
-                    log(`❌ Action Blocked! Heal is on cooldown. Wait ${healCooldown} more round(s)!`, 'log-danger');
-                    return;
+                if (kl === 'heal') {
+                    if (this.vampier) { if (this.score < 1) { this.screen.log('🧛 You need 1 point to heal!', 'log-danger'); return; } this.score--; this.levens = this.maxLevens; this.screen.log('🧛 VAMPIRE HEAL: full health for 1 point!', 'log-success'); this.render(); return; }
+                    if (this.healCooldown > 0) { this.screen.log(`❌ Action Blocked! Heal is on cooldown. Wait ${this.healCooldown} more round(s)!`, 'log-danger'); return; }
+                    this.levens = this.maxLevens; this.screen.log('💖 HEAL: Your life bar has been fully restored!', 'log-success');
+                    this.healCooldown = 4; this.render(); return;
                 }
-                levens = maxLevens;
-                log(`💖 HEAL: Your life bar has been fully restored!`, 'log-success');
-                healCooldown = 4; // Sets a 3-round cooldown after this round starts
-                updateStatsUI();
-                return;
-            }
-
-            if (belastingInBehandeling) {
-                if (parseInt(inv) === belastingAntwoord) { log(`✨ Inspector: 'The administration is correct.'`, 'log-success'); } 
-                else { speelGeluid('fout'); let boete = Math.floor(score * 0.3); score -= boete; log(`💥 WRONG! Tax evasion! You lose 30% (-${boete} pt).`, 'log-danger'); }
-                belastingInBehandeling = false; updateStatsUI();
-                blokkeerInvoer = true; setTimeout(startNieuweRonde, 1500); return;
-            }
-
-            let gok = parseInt(inv);
-            if (isNaN(gok)) { log(`⚠️ Please enter a valid number or command!`, 'log-warning'); return; }
-            beurten++;
-
-            if (gok < geheimGetal) {
-                speelGeluid('fout'); levens--; log(`📈 Too low! (The secret number was NOT ${gok})`); updateStatsUI();
-            } else if (gok > geheimGetal) {
-                speelGeluid('fout'); levens--; log(`📉 Too high! (The secret number was NOT ${gok})`); updateStatsUI();
-            } else {
-                // 🎉 VICTORY!
-                speelGeluid('winst'); log(`🎉 CORRECT! The secret number was indeed ${geheimGetal}!`, 'log-success');
-                
-                // +10pt bonus if it's a Boss Round, otherwise standard 1pt base
-                let basisWinst = isBossRound ? 10 : 1;
-                let winst = basisWinst * comboMultiplier; 
-                if (beurten === 1) winst += 2; // First turn bonus
-                score += winst;
-
-                if (isBossRound) log(`👿 BOSS DEFEATED! You crushed the boss and secured massive bonus points!`, 'log-success');
-
-                // Calculate next round combo multipliers based on speed
-                if (beurten === 1) { comboMultiplier = 3; log(`⚡ x3 combo multiplier earned!`, 'log-success'); }
-                else if (beurten === 2) { comboMultiplier = 2; log(`⚡ x2 combo multiplier earned!`, 'log-success'); }
-                else { comboMultiplier = 1; }
-                
-                streak++; heeftVlam = (streak >= 2); if (score > highscore) highscore = score;
-                updateStatsUI();
-                blokkeerInvoer = true;
-                log(`⏱️ Next round starting automatically...`, 'log-system');
-                setTimeout(startNieuweRonde, 1500); return;
-            }
-
-            if (levens <= 0) {
-                speelGeluid('fout'); log(`💥 GAME OVER! The secret number was: ${geheimGetal}`, 'log-danger');
-                if (score > 0) score--;
-                if (streak >= 2 && heeftVlam) { heeftVlam = false; log(`🖤 Flame OUT! Streak saved.`, 'log-warning'); }
-                else { streak = 0; heeftVlam = false; log(`💥 RESET: Your streak dropped back to 0!`, 'log-danger'); }
-                updateStatsUI();
-                blokkeerInvoer = true;
-                log(`⏱️ Game restarting automatically...`, 'log-system');
-                setTimeout(startNieuweRonde, 1500);
+                if (this.belasting) {
+                    if (parseInt(inv) === this.belastingAntwoord) this.screen.log('✨ Inspector: \'The administration is correct.\'', 'log-success');
+                    else { this.sound.play('fout'); const boete = Math.floor(this.score * 0.3); this.score -= boete; this.screen.log(`💥 WRONG! You lose 30% (-${boete} pt).`, 'log-danger'); }
+                    this.belasting = false;
+                    this.volgendeRonde('⏱️ Next round starting automatically...'); return;
+                }
+                if (this.mindswap) {   // 🔮 de computer raadt JOUW getal
+                    const m = this.mindswap;
+                    if (kl === 'yes' || kl === 'y') { this.screen.log('🤖 Computer: \'I read your mind!\' +3 points for playing along!', 'log-success'); this.score += 3; this.mindswap = null; this.volgendeRonde('⏱️ Next round starting automatically...'); return; }
+                    if (kl === 'higher' || kl === 'h') m.laag = m.gok + 1; else if (kl === 'lower' || kl === 'l') m.hoog = m.gok - 1; else { this.screen.log('⚠️ Type higher, lower or yes!', 'log-warning'); return; }
+                    m.pogingen--;
+                    if (m.laag > m.hoog || m.pogingen <= 0) { this.screen.log('🤖 Computer: \'You beat me! You must be a mind master.\' +5 points!', 'log-success'); this.score += 5; this.mindswap = null; this.volgendeRonde('⏱️ Next round starting automatically...'); return; }
+                    m.gok = Math.floor((m.laag + m.hoog) / 2);
+                    this.screen.log(`🤖 Computer: 'Is it <strong>${m.gok}</strong>?'`, 'log-warning'); return;
+                }
+                const gok = parseInt(inv);
+                if (isNaN(gok)) { this.screen.log('⚠️ Please enter a valid number or command!', 'log-warning'); return; }
+                this.beurten++; this.lavaTijd = 5;
+                if (gok === this.geheim) { this.gewonnen(); return; }
+                this.screen.log(gok < this.geheim ? `📈 Too low! (The secret number was NOT ${gok})` : `📉 Too high! (The secret number was NOT ${gok})`);
+                this.fout();
             }
         }
 
-        function koopItem(id) {
-            if (id === 1 && score >= 3) { score -= 3; levens++; maxLevens++; log(`💖 Item purchased: +1 Extra Life!`, 'log-success'); }
-            // ⚡ COMBO INJECTOR LOGIC (Forces x2 Multiplier)
-            else if (id === 4 && score >= 5) { 
-                score -= 5; comboMultiplier = 2; 
-                log(`⚡ Item purchased: Combo Injector active! x2 Score Multiplier forced for next round!`, 'log-success'); 
-            }
-            else if (id === 5 && score >= 6) { score -= 6; let h = Math.floor(maxGetal / 2); log(`🔮 Item purchased: Viewer active! Number is between 1 and ${h}!`, 'log-success'); }
-            else { log(`❌ Not enough points for this item!`, 'log-danger'); }
-            updateStatsUI();
-        }
-
-        startNieuweRonde();
+        // ▶️ één object maken van de klasse GuessGame, en starten!
+        const game = new GuessGame();
+        game.nieuweRonde();
+        game.cloud.load();
     </script>
 </body>
-</html>t
+</html>
