@@ -367,7 +367,10 @@
                     this.save(); this.profile();
                 } catch (e) { /* offline */ }
             }
-            save() { if (this.code) this.ask('save', { highscore: this.game.highscore }).catch(() => {}); }
+            save() {   // (de medailles en de geheime eend gaan mee, voor de 🏆 trofeeënkast op onze website)
+                let medailles = {}; try { medailles = JSON.parse(localStorage.getItem('ag_medailles') || '{}'); } catch (e) { /* */ }
+                if (this.code) this.ask('save', { highscore: this.game.highscore, medailles, toernooi: Number(localStorage.getItem('ag_toernooi_beste')) || 0, duck: !!localStorage.getItem('ag_duck') }).catch(() => {});
+            }
             async profile() {   // 👤 je M&M-naam en emoji bovenin
                 try {
                     const r = await this.ask('load', undefined, 'mm');
@@ -584,6 +587,7 @@
                 localStorage.setItem('ag_medailles', JSON.stringify(this.medailles));
                 const record = this.punten > this.beste;
                 if (record) { this.beste = this.punten; localStorage.setItem('ag_toernooi_beste', this.beste); }
+                this.game.cloud.save();   // ☁️ (voor de trofeeënkast op de website)
                 this.game.sound.play('winst');
                 this.game.screen.log(`🏆 TOURNAMENT OVER! ${this.gewonnen}/${Toernooi.RONDES} rounds won • ${this.punten} points • ${icoon} ${naam} MEDAL!${record ? ' 🎉 NEW TOURNAMENT RECORD!' : ''}`, 'log-success');
                 this.teken(`${icoon} ${naam}!`);
@@ -609,7 +613,7 @@
                 if (game.input.value.trim().toLowerCase() !== 'duck') return oudVerwerk();
                 game.input.value = ''; eendenRegen();
                 ['   __', '>(o )___   QUACK!', ' ( ._> /   You found the secret duck!', "  `---'"].forEach(r => game.screen.log(`<pre style="margin:0;color:#facc15">${r}</pre>`, 'log-success'));
-                if (!localStorage.getItem('ag_duck')) { localStorage.setItem('ag_duck', '1'); game.score += 5; game.screen.log('🦆 +5 points (only the first time!)', 'log-success'); game.render(); }
+                if (!localStorage.getItem('ag_duck')) { localStorage.setItem('ag_duck', '1'); game.cloud.save(); game.score += 5; game.screen.log('🦆 +5 points (only the first time!)', 'log-success'); game.render(); }
             };
         }
         const toernooiStijl = document.createElement('style');
