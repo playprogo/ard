@@ -548,6 +548,60 @@
 
         // ▶️ één object maken van de klasse GuessGame, en starten!
         const game = new GuessGame();
+
+        /** 🏆 TOERNOOI: 5 rondes achter elkaar, de punten tellen op, en aan het eind een medaille */
+        class Toernooi {
+            static RONDES = 5;
+            static MEDAILLES = [[25, '🥇', 'GOLD'], [12, '🥈', 'SILVER'], [5, '🥉', 'BRONZE'], [0, '🎗️', 'PARTICIPANT']];
+            constructor(game) {
+                this.game = game; this.actief = false;
+                this.beste = Number(localStorage.getItem('ag_toernooi_beste')) || 0;
+                try { this.medailles = JSON.parse(localStorage.getItem('ag_medailles') || '{}'); } catch (e) { this.medailles = {}; }
+                this.bord = document.createElement('div'); this.bord.id = 'toernooiBord'; document.body.appendChild(this.bord);
+                // we "pakken" gewonnen en fout in: zo weten we wanneer een ronde klaar is
+                const oudWin = game.gewonnen.bind(game), oudFout = game.fout.bind(game);
+                game.gewonnen = () => { const voor = game.score; oudWin(); if (this.actief) this.rondeKlaar(true, game.score - voor); };
+                game.fout = () => { const wasKlaar = game.blokkeer; oudFout(); if (this.actief && game.blokkeer && !wasKlaar) this.rondeKlaar(false, 0); };   // (blokkeer = de ronde is voorbij: game over)
+                this.teken();
+            }
+            start() {
+                if (this.actief) return;
+                Object.assign(this, { actief: true, ronde: 1, punten: 0, gewonnen: 0 });
+                this.game.screen.log(`🏆 TOURNAMENT STARTED! ${Toernooi.RONDES} rounds in a row. Win as many points as you can!`, 'log-success');
+                this.game.sound.play('alarm');
+                this.teken();
+            }
+            rondeKlaar(gewonnen, erbij) {
+                this.punten += erbij; if (gewonnen) this.gewonnen++;
+                this.game.screen.log(`🏆 Round ${this.ronde}/${Toernooi.RONDES}: ${gewonnen ? `+${erbij} points` : 'lost'} • total ${this.punten}`, gewonnen ? 'log-success' : 'log-warning');
+                if (this.ronde >= Toernooi.RONDES) { this.einde(); return; }
+                this.ronde++; this.teken();
+            }
+            einde() {
+                this.actief = false;
+                const [, icoon, naam] = Toernooi.MEDAILLES.find(([min]) => this.punten >= min);
+                this.medailles[naam] = (this.medailles[naam] || 0) + 1;
+                localStorage.setItem('ag_medailles', JSON.stringify(this.medailles));
+                const record = this.punten > this.beste;
+                if (record) { this.beste = this.punten; localStorage.setItem('ag_toernooi_beste', this.beste); }
+                this.game.sound.play('winst');
+                this.game.screen.log(`🏆 TOURNAMENT OVER! ${this.gewonnen}/${Toernooi.RONDES} rounds won • ${this.punten} points • ${icoon} ${naam} MEDAL!${record ? ' 🎉 NEW TOURNAMENT RECORD!' : ''}`, 'log-success');
+                this.teken(`${icoon} ${naam}!`);
+            }
+            teken(uitslag) {
+                const m = this.medailles, kast = ['GOLD', 'SILVER', 'BRONZE'].map((n, i) => `${['🥇', '🥈', '🥉'][i]}${m[n] || 0}`).join(' ');
+                this.bord.innerHTML = this.actief
+                    ? `🏆 TOURNAMENT • round <b>${this.ronde}/${Toernooi.RONDES}</b> • <b>${this.punten}</b> pts`
+                    : `<button id="toernooiStart">🏆 START TOURNAMENT</button> <span>${uitslag ? `<b>${uitslag}</b> • ` : ''}best ${this.beste} • ${kast}</span>`;
+                const k = this.bord.querySelector('#toernooiStart'); if (k) k.addEventListener('click', () => this.start());
+            }
+        }
+        const toernooi = new Toernooi(game);
+        const toernooiStijl = document.createElement('style');
+        toernooiStijl.textContent = `#toernooiBord { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 9000; background: rgba(15,23,42,.92); border: 2px solid #facc15; border-radius: 12px;
+            padding: 6px 12px; color: #fde68a; font: bold 13px monospace; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 24px); box-sizing: border-box; }
+            #toernooiStart { background: #facc15; color: #0f172a; border: none; border-radius: 8px; padding: 5px 10px; font: inherit; cursor: pointer; }`;
+        document.head.appendChild(toernooiStijl);
         game.nieuweRonde();
         game.cloud.load();
     </script>
