@@ -279,23 +279,53 @@
             } catch (e) { return false; }
         }
         let mmDev = false;   // 💻 DEV ACCOUNT: de shop is gratis
+        // 🛠️ ADMIN CHEAT PANEL (alleen voor het M&M dev-account): losse cheats en GOD MODE met opties
+        let agGod = false;   // (heet niet "god": het spel heeft zelf al een event dat zo heet)
+        const AG_GOD = { schild: ['🛡️', 'Mistakes don\'t count'], geheim: ['🔍', 'See the secret'], punten: ['💰', 'x10 points'], combo: ['⚡', 'Always x3 combo'] };
+        let agOpties = {}; try { agOpties = JSON.parse(localStorage.getItem('ag_godopties') || '{}'); } catch (e) { /* */ }
+        const agGodAan = k => agGod && agOpties[k] !== false;
         async function agDevCheck(code) {
             if (mmDev || !(await isMMDev(code))) return;
             mmDev = true;
-            const b = document.createElement('div');
-            b.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:9999;background:#000c;border:2px solid #22c55e;border-radius:10px;padding:5px 8px;color:#4ade80;font:bold 12px monospace;display:flex;gap:4px;flex-wrap:wrap;align-items:center;max-width:calc(100vw - 16px)';
-            const CHEATS = { geheim: '🔍 Secret', punten: '💰 +10', leven: '❤️ +1', schild: '🛡️ Shield', win: '✅ Win round' };
-            b.innerHTML = '💻 DEV • FREE SHOP • 🛠️ ' + Object.entries(CHEATS).map(([c, t]) => `<button data-c="${c}" style="background:#052e16;color:#4ade80;border:1px solid #22c55e;border-radius:6px;padding:3px 7px;cursor:pointer;font:inherit">${t}</button>`).join('');
-            b.addEventListener('click', e => {   // 🛠️ cheats (alleen voor het dev-account)
-                const c = e.target.dataset && e.target.dataset.c; if (!c) return;
+            // god mode: we "pakken" fout en gewonnen in
+            const oudFout = game.fout.bind(game);
+            game.fout = () => { if (agGodAan('schild')) { game.sound.play('fout'); game.screen.log('🛡️ GOD MODE: that mistake does not count!', 'log-success'); game.render(); return; } oudFout(); };
+            const oudWin = game.gewonnen.bind(game);
+            game.gewonnen = () => { if (agGodAan('combo')) game.combo = 3; const voor = game.score; oudWin(); if (agGodAan('punten')) { game.score += (game.score - voor) * 9; if (game.score > game.highscore) { game.highscore = game.score; game.bewaarHigh(); } game.render(); } };
+            const knop = document.createElement('button'); knop.id = 'cheatKnop'; knop.textContent = '🛠️';
+            const vak = document.createElement('div'); vak.id = 'cheatVak'; vak.hidden = true;
+            const knopHtml = (attr, ic, t, aan) => `<button ${attr} class="ck ${aan ? 'aan' : ''}"><span>${ic}</span>${t}</button>`;
+            const teken = () => {
+                vak.innerHTML = `<div class="ckKop">🛠️ ADMIN CHEATS <small>• free shop</small></div>
+                    <div class="ckRaster">${knopHtml('data-c="geheim"', '🔍', 'Show secret')}${knopHtml('data-c="punten"', '💰', '+10 points')}${knopHtml('data-c="leven"', '❤️', '+1 life')}${knopHtml('data-c="schild"', '🛡️', 'Shield')}${knopHtml('data-c="win"', '✅', 'Win round')}${knopHtml('data-c="god"', '😇', 'GOD MODE', agGod)}</div>
+                    <div class="ckKop">😇 GOD MODE OPTIONS ${agGod ? '' : '<small>(turn on GOD MODE)</small>'}</div>
+                    <div class="ckRaster">${Object.entries(AG_GOD).map(([k, [ic, t]]) => knopHtml(`data-o="${k}"`, ic, t + (agOpties[k] !== false ? ' ✅' : ' ❌'), agOpties[k] !== false)).join('')}</div>
+                    ${agGodAan('geheim') ? `<div class="ckKop">🔍 THE SECRET NUMBER: <b style="color:#fde047;font-size:16px">${game.geheim}</b></div>` : ''}`;
+            };
+            vak.addEventListener('click', e => {
+                const b = e.target.closest('button'); if (!b) return;
+                const { c, o } = b.dataset;
                 if (c === 'geheim') game.screen.log(`🛠️ The secret number is ${game.geheim}`, 'log-success');
                 if (c === 'punten') game.score += 10;
                 if (c === 'leven') { game.levens++; game.maxLevens++; }
                 if (c === 'schild') game.schild = true;
-                if (c === 'win') { game.gewonnen(); return; }
-                game.render();
+                if (c === 'win') game.gewonnen();
+                if (c === 'god') agGod = !agGod;
+                if (o) { agOpties[o] = agOpties[o] === false; localStorage.setItem('ag_godopties', JSON.stringify(agOpties)); }
+                if (c !== 'win') game.render();
+                teken();
             });
-            document.body.appendChild(b);
+            knop.addEventListener('click', () => { vak.hidden = !vak.hidden; if (!vak.hidden) teken(); });
+            setInterval(() => { if (!vak.hidden) teken(); }, 1000);
+            document.body.append(knop, vak);
+            const st = document.createElement('style');
+            st.textContent = `#cheatKnop{position:fixed;right:10px;bottom:10px;z-index:9999;width:42px;height:42px;border-radius:12px;border:2px solid #22c55e;background:rgba(2,20,8,.9);font-size:20px;cursor:pointer}
+                #cheatVak{position:fixed;right:10px;bottom:60px;z-index:9999;width:min(380px,calc(100vw - 20px));max-height:70vh;overflow-y:auto;box-sizing:border-box;background:rgba(2,12,6,.96);border:2px solid #22c55e;border-radius:14px;padding:10px;color:#bbf7d0;font:bold 12px monospace}
+                #cheatVak[hidden]{display:none} .ckKop{color:#4ade80;letter-spacing:2px;margin:8px 0 4px} .ckKop small{color:#94a3b8}
+                .ckRaster{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+                .ck{display:flex;gap:5px;align-items:center;background:#052e16;color:#dcfce7;border:1px solid #166534;border-radius:8px;padding:6px 7px;cursor:pointer;font:inherit;text-align:left}
+                .ck.aan{background:#166534;border-color:#4ade80} .ck span{font-size:15px}`;
+            document.head.appendChild(st);
         }
         class Shop {
             static ITEMS = { 1: ['❤️ Life', 3], 2: ['🛡️ Shield', 4], 4: ['⚡ Combo', 5], 5: ['🔮 Viewer', 6] };
