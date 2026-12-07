@@ -17,10 +17,12 @@ const agZet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 let tickets = Number(agLees('ag_tickets', 0)) || 0;
 const agAdminOver = () => Math.max(0, (Number(agLees('ag_admin_tot', 0)) || 0) - Date.now());
 const agDagNr = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
-const agAdminVandaag = () => ((agDagNr() * 2654435761 + 21) >>> 0) % 5 === 0;
+const agDevShop = () => (typeof mmShopVandaag === 'function' ? mmShopVandaag('ag') : null);   // (heeft een dev de shop van vandaag gekozen in de Dev Hub?)
+const agAdminVandaag = () => { const dev = agDevShop(); return dev ? dev.some(i => i.soort === 'admin') : ((agDagNr() * 2654435761 + 21) >>> 0) % 5 === 0; };
 function agDagItems() {
     let x = agDagNr() * 9301 + 17; const r = () => { x = (x * 9301 + 49297) % 233280; return x / 233280; };
-    const lijst = Object.keys(AG_BOOSTS).sort(() => r() - 0.5).slice(0, 3).map(id => ({ soort: 'boost', id, ...AG_BOOSTS[id] }));
+    const dev = agDevShop();
+    const lijst = (dev ? dev.filter(i => i.soort === 'boost' && AG_BOOSTS[i.id]).map(i => i.id) : Object.keys(AG_BOOSTS).sort(() => r() - 0.5).slice(0, 3)).map(id => ({ soort: 'boost', id, ...AG_BOOSTS[id] }));
     if (agAdminVandaag()) lijst.push({ soort: 'admin', id: 'admin10', icoon: '🛠️', naam: `${AG_ADMIN_MINUTEN}-MIN ADMIN PANEL`, uitleg: 'The dev cheat panel for 10 minutes', prijs: AG_ADMIN_PRIJS });
     return lijst;
 }
