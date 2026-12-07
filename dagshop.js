@@ -120,3 +120,21 @@ document.body.append(agKnop, agVak);
         .agMelding{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:9999;padding:10px 16px;border-radius:12px;background:#1c1917;border:2px solid #facc15;color:#fde68a;font:800 15px monospace}`;
     document.head.appendChild(st);
 })();
+
+// =====================================================================
+// 🏆 TROFEEËNPAD (trofeepad.js): een ronde winnen = +1 🏆 (een baas = +3). Beloningen: tickets en gratis boosts
+// =====================================================================
+const agTrofeeTickets = n => ({ icoon: '🎟️', tekst: `${n} tickets`, geef() { tickets += n; agZet('ag_tickets', tickets); agTekenKnop(); } });
+const agTrofeeBoost = id => ({ icoon: AG_BOOSTS[id].icoon, tekst: `Free ${AG_BOOSTS[id].naam} (next round)`, geef() { const l = agLees('ag_boosts', []); if (!l.includes(id)) l.push(id); agZet('ag_boosts', l); } });
+window.MM_TROFEE_PAD = [
+    agTrofeeTickets(5), agTrofeeTickets(6), agTrofeeTickets(7), agTrofeeTickets(8), agTrofeeBoost('levens'),
+    agTrofeeTickets(9), agTrofeeTickets(10), agTrofeeTickets(11), agTrofeeTickets(12), agTrofeeTickets(30),
+    agTrofeeTickets(13), agTrofeeTickets(14), agTrofeeTickets(15), agTrofeeTickets(16), agTrofeeBoost('combo'),
+    agTrofeeTickets(18), agTrofeeTickets(20), agTrofeeTickets(22), agTrofeeTickets(24), agTrofeeTickets(100)
+];
+window.MM_TROFEE_BONUS = agTrofeeTickets(10);
+window.MM_TROFEE_MAG = () => agEchteDev() || !(agAdminOver() > 0);
+setTimeout(() => {
+    const oud = game.gewonnen.bind(game);
+    game.gewonnen = function () { const baas = game.baas; oud(); if (typeof mmTrofee === 'function') mmTrofee(baas ? 3 : 1, baas ? 'boss defeated' : 'round won'); };
+}, 0);
