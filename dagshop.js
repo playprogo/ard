@@ -138,3 +138,75 @@ setTimeout(() => {
     const oud = game.gewonnen.bind(game);
     game.gewonnen = function () { const baas = game.baas; oud(); if (typeof mmTrofee === 'function') mmTrofee(baas ? 3 : 1, baas ? 'boss defeated' : 'round won'); };
 }, 0);
+
+// 🎁 WEKELIJKSE KIST (weekkist.js): 15 tickets + een gratis boost voor je volgende ronde
+window.MM_KIST = { tekst: '🎟️ 15 tickets + a free boost for your next round', geef() { tickets += 15; agZet('ag_tickets', tickets); agTekenKnop(); const ids = Object.keys(AG_BOOSTS), l = agLees('ag_boosts', []), id = ids[Math.floor(Math.random() * ids.length)]; if (!l.includes(id)) l.push(id); agZet('ag_boosts', l); } };
+
+// =====================================================================
+// 👥 DUEL: raadspel tegen een vriend (om de beurt op hetzelfde toetsenbord). Wie het getal het eerst raadt, wint!
+// =====================================================================
+const DUEL_MAX = 50;
+let duel = null;
+const duelKnop = document.createElement('button'); duelKnop.id = 'duelKnop'; duelKnop.textContent = '👥 DUEL';
+const duelVak = document.createElement('div'); duelVak.id = 'duelVak'; duelVak.hidden = true;
+function duelStart() {
+    duel = { geheim: 1 + Math.floor(Math.random() * DUEL_MAX), beurt: 0, pogingen: [0, 0], laag: 1, hoog: DUEL_MAX, klaar: false, log: [] };
+    duelTeken('🎲 New secret number between 1 and ' + DUEL_MAX + '! Player 1 starts.');
+}
+function duelTeken(bericht) {
+    if (bericht) duel.log.unshift(bericht);
+    const kleur = ['#22d3ee', '#f472b6'][duel.beurt];
+    duelVak.innerHTML = '';
+    const kop = document.createElement('div'); kop.className = 'duelKop'; kop.textContent = '👥 GUESS DUEL';
+    const stand = document.createElement('div'); stand.className = 'duelStand';
+    stand.innerHTML = `<span style="color:#22d3ee">🔵 PLAYER 1 • ${duel.pogingen[0]} tries</span><span style="color:#f472b6">🩷 PLAYER 2 • ${duel.pogingen[1]} tries</span>`;
+    const hint = document.createElement('div'); hint.className = 'duelHint'; hint.textContent = duel.klaar ? '' : `The number is between ${duel.laag} and ${duel.hoog}`;
+    const beurt = document.createElement('div'); beurt.className = 'duelBeurt'; beurt.style.color = kleur;
+    beurt.textContent = duel.klaar ? '🏆 GAME OVER' : `${duel.beurt === 0 ? '🔵 PLAYER 1' : '🩷 PLAYER 2'}: your turn!`;
+    duelVak.append(kop, stand, hint, beurt);
+    if (!duel.klaar) {
+        const rij = document.createElement('div'); rij.className = 'duelRij';
+        const inp = document.createElement('input'); inp.type = 'number'; inp.min = 1; inp.max = DUEL_MAX; inp.placeholder = '?'; inp.style.borderColor = kleur;
+        const b = document.createElement('button'); b.textContent = 'GUESS'; b.style.background = kleur;
+        const gok = () => duelGok(parseInt(inp.value, 10));
+        b.addEventListener('click', gok); inp.addEventListener('keyup', e => { e.stopPropagation(); if (e.key === 'Enter') gok(); });
+        rij.append(inp, b); duelVak.appendChild(rij); setTimeout(() => inp.focus(), 0);
+    }
+    const log = document.createElement('div'); log.className = 'duelLog'; duel.log.slice(0, 6).forEach(t => { const r = document.createElement('div'); r.textContent = t; log.appendChild(r); });
+    const onder = document.createElement('div'); onder.className = 'duelRij';
+    const opnieuw = document.createElement('button'); opnieuw.textContent = '🔄 NEW DUEL'; opnieuw.addEventListener('click', duelStart);
+    const dicht = document.createElement('button'); dicht.textContent = '✕ CLOSE'; dicht.style.background = '#44403c'; dicht.style.color = '#fff'; dicht.addEventListener('click', () => { duelVak.hidden = true; });
+    onder.append(opnieuw, dicht);
+    duelVak.append(log, onder);
+}
+function duelGok(g) {
+    if (!duel || duel.klaar) return;
+    if (!(g >= 1 && g <= DUEL_MAX)) return duelTeken(`⚠️ Type a number from 1 to ${DUEL_MAX}`);
+    const wie = duel.beurt === 0 ? '🔵 Player 1' : '🩷 Player 2';
+    duel.pogingen[duel.beurt]++;
+    if (g === duel.geheim) {
+        duel.klaar = true;
+        if (game.sound) game.sound.play('winst');
+        tickets += 2; agZet('ag_tickets', tickets); agTekenKnop();
+        return duelTeken(`🏆 ${wie} WINS! The number was ${duel.geheim} (${duel.pogingen[duel.beurt]} tries). +2 🎟️`);
+    }
+    if (g < duel.geheim) duel.laag = Math.max(duel.laag, g + 1); else duel.hoog = Math.min(duel.hoog, g - 1);
+    if (game.sound) game.sound.play('fout');
+    const tekst = `${wie} guessed ${g}: ${g < duel.geheim ? '⬆️ HIGHER' : '⬇️ LOWER'}`;
+    duel.beurt = 1 - duel.beurt;
+    duelTeken(tekst);
+}
+duelKnop.addEventListener('click', () => { duelVak.hidden = !duelVak.hidden; if (!duelVak.hidden) { if (!duel || duel.klaar) duelStart(); else duelTeken(); } });
+duelVak.addEventListener('keydown', e => e.stopPropagation());
+document.body.append(duelKnop, duelVak);
+(() => {
+    const st = document.createElement('style');
+    st.textContent = `#duelKnop{position:fixed;left:10px;bottom:52px;z-index:9990;padding:8px 12px;border-radius:12px;border:2px solid #f472b6;background:rgba(30,6,20,.92);color:#fbcfe8;font:700 13px monospace;cursor:pointer}
+        #duelVak{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9995;width:min(440px,calc(100vw - 24px));box-sizing:border-box;padding:16px;border-radius:16px;background:rgba(10,10,18,.97);border:2px solid #f472b6;color:#fdf2f8;font-family:monospace;box-shadow:0 0 40px rgba(244,114,182,.35);display:grid;gap:8px}
+        #duelVak[hidden]{display:none} .duelKop{font:900 20px monospace;color:#f9a8d4;text-align:center} .duelStand{display:flex;justify-content:space-between;font-weight:700;font-size:13px}
+        .duelHint{text-align:center;color:#d6d3d1} .duelBeurt{text-align:center;font:900 18px monospace} .duelRij{display:flex;gap:8px}
+        .duelRij input{flex:1;padding:10px;border-radius:10px;border:2px solid;background:#0c0a09;color:#fff;font:700 20px monospace;text-align:center}
+        .duelRij button{flex:1;padding:10px;border:0;border-radius:10px;font:800 14px monospace;cursor:pointer;background:#facc15;color:#1c1917}
+        .duelLog{min-height:90px;font-size:13px;color:#e7e5e4;display:grid;gap:2px;align-content:start} .duelLog div:first-child{color:#fde047;font-weight:700}`;
+    document.head.appendChild(st);
+})();
