@@ -284,15 +284,17 @@
         const AG_GOD = { schild: ['🛡️', 'Mistakes don\'t count'], geheim: ['🔍', 'See the secret'], punten: ['💰', 'x10 points'], combo: ['⚡', 'Always x3 combo'] };
         let agOpties = {}; try { agOpties = JSON.parse(localStorage.getItem('ag_godopties') || '{}'); } catch (e) { /* */ }
         const agGodAan = k => agGod && agOpties[k] !== false;
-        async function agDevCheck(code) {
-            if (mmDev || !(await isMMDev(code))) return;
+        async function agDevCheck(code, gekocht) {   // gekocht = ⏱️ admin-tijd uit de daily shop (zie dagshop.js)
+            if (document.getElementById('cheatKnop')) { if (gekocht) { mmDev = true; document.getElementById('cheatKnop').style.display = ''; } return; }
+            const echteDev = !gekocht && await isMMDev(code);
+            if (mmDev || !(echteDev || gekocht)) return;
             mmDev = true;
             // god mode: we "pakken" fout en gewonnen in
             const oudFout = game.fout.bind(game);
             game.fout = () => { if (agGodAan('schild')) { game.sound.play('fout'); game.screen.log('🛡️ GOD MODE: that mistake does not count!', 'log-success'); game.render(); return; } oudFout(); };
             const oudWin = game.gewonnen.bind(game);
             game.gewonnen = () => { if (agGodAan('combo')) game.combo = 3; const voor = game.score; oudWin(); if (agGodAan('punten')) { game.score += (game.score - voor) * 9; if (game.score > game.highscore) { game.highscore = game.score; game.bewaarHigh(); } game.render(); } };
-            const knop = document.createElement('button'); knop.id = 'cheatKnop'; knop.textContent = '🛠️';
+            const knop = document.createElement('button'); knop.id = 'cheatKnop'; knop.textContent = '🛠️'; if (echteDev) knop.dataset.dev = '1';
             const vak = document.createElement('div'); vak.id = 'cheatVak'; vak.hidden = true;
             const knopHtml = (attr, ic, t, aan) => `<button ${attr} class="ck ${aan ? 'aan' : ''}"><span>${ic}</span>${t}</button>`;
             const teken = () => {
@@ -625,6 +627,7 @@
         game.cloud.load();
     </script>
     <script src="themaweek.js" data-plek="left:10px;top:10px"></script>
+    <script src="dagshop.js"></script>
     <script src="mmlive.js" data-game="ag" data-plek="left:50%;transform:translateX(-50%);bottom:10px"></script>
 </body>
 </html>
