@@ -308,6 +308,7 @@ addEventListener('DOMContentLoaded',function(){var b=document.createElement('div
                     <div class="ckKop">😇 GOD MODE OPTIONS ${agGod ? '' : '<small>(turn on GOD MODE)</small>'}</div>
                     <div class="ckRaster">${Object.entries(AG_GOD).map(([k, [ic, t]]) => knopHtml(`data-o="${k}"`, ic, t + (agOpties[k] !== false ? ' ✅' : ' ❌'), agOpties[k] !== false)).join('')}</div>
                     ${agGodAan('geheim') ? `<div class="ckKop">🔍 THE SECRET NUMBER: <b style="color:#fde047;font-size:16px">${game.geheim}</b></div>` : ''}`;
+                if (echteDev && window.bobDevKnop) bobDevKnop(vak, 'ck');   // 🤖 Bob, de dev-assistent (bobdev.js)
             };
             vak.addEventListener('click', e => {
                 const b = e.target.closest('button'); if (!b) return;
@@ -635,6 +636,7 @@ addEventListener('DOMContentLoaded',function(){var b=document.createElement('div
     <script src="dagshop.js"></script>
     <script src="trofeepad.js" data-game="ag" data-plek="right:60px;bottom:10px"></script>
     <script src="weekkist.js" data-game="ag" data-plek="right:150px;bottom:10px"></script>
+    <script src="bobdev.js"></script>
     <script src="mmlive.js" data-game="ag" data-plek="left:50%;transform:translateX(-50%);bottom:10px"></script>
     <script src="mmzaterdag.js" data-game="ag"></script>
 </body>
