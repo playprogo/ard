@@ -9,4 +9,5 @@ window.mmBobTest = async check => {
     await check('🛒 Shop: buy a life', () => { g.score = 50; const l0 = g.levens; g.shop.buy(1); return g.levens === l0 + 1 || 'life not added'; });
     await check('🏆 Tournament exists', () => typeof Toernooi === 'function' || 'no tournament');
     await check('💾 Highscore', () => { g.highscore = Math.max(g.highscore, 1); g.bewaarHigh(); return localStorage.getItem('ag_high') !== null || 'not saved'; });
+    await check('🌍 M&M Mega', () => { if (!window.mmWereld) return 'mmwereld.js not loaded'; const p0 = mmWereld.W.p; mmWereld.punten(5, 'test'); document.querySelectorAll('.mmwToast').forEach(t => t.remove()); return mmWereld.W.p === p0 + 5 || 'no points'; });
 };
