@@ -642,5 +642,22 @@ addEventListener('DOMContentLoaded',function(){var b=document.createElement('div
     <script src="mmlive.js" data-game="ag" data-plek="left:50%;transform:translateX(-50%);bottom:10px"></script>
     <script src="mmzaterdag.js" data-game="ag"></script>
 <script src="mmwereld.js" data-game="ag" data-plek="right:240px;bottom:10px"></script>
+<script src="mmquiz.js"></script>
+<script>
+    // 🧠 EVIL BOB QUIZ-knop: 1x per dag krijg je punten voor je goede antwoorden (tegen farmen)
+    (() => {
+        const knop = document.createElement('button'); knop.id = 'mmQuizKnop'; knop.textContent = '🧠 QUIZ';
+        knop.style.cssText = 'position:fixed;right:330px;bottom:10px;z-index:900;padding:8px 12px;border-radius:10px;border:2px solid #ef4444;background:#450a0a;color:#fecaca;font-weight:700;cursor:pointer';
+        document.body.appendChild(knop);
+        const vandaag = () => new Date().toISOString().slice(0, 10);
+        knop.onclick = () => mmQuiz.start({ beloning: (goed) => {
+            let al = ''; try { al = localStorage.getItem('ag_quiz_dag') || ''; } catch (e) { /* */ }
+            if (al === vandaag() || !goed || typeof game === 'undefined') return al === vandaag() ? 'Arcade bonus already collected today. Come back tomorrow!' : '';
+            try { localStorage.setItem('ag_quiz_dag', vandaag()); } catch (e) { /* */ }
+            game.score += goed * 2; if (game.score > game.highscore) { game.highscore = game.score; game.bewaarHigh(); } game.render(); if (game.cloud) game.cloud.save();
+            return `🎉 +${goed * 2} Arcade points!`;
+        } });
+    })();
+</script>
 </body>
 </html>
