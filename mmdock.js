@@ -10,7 +10,7 @@
     const me = document.currentScript;
     const PLEK = (me && me.dataset.plek) || 'right:10px;bottom:10px';
     // de knoppen die in het dock mogen (uit alle games; bestaat er een niet, dan slaan we hem over)
-    const IDS = ['mmVriendKnop', 'agShopKnop', 'snShopKnop', 'blShopKnop', 'blOnlineKnop', 'duelKnop', 'locatieKnop', 'mmQuizKnop', 'mmwKnop', 'mmKistKnop', 'mmTrofeeKnop'];
+    const IDS = ['mmVriendKnop', 'agShopKnop', 'snShopKnop', 'blShopKnop', 'blOnlineKnop', 'duelKnop', 'locatieKnop', 'mmQuizKnop', 'mmwKnop', 'mmKistKnop', 'mmTrofeeKnop', 'mmNotitieKnop'];
     const isTelefoon = () => innerWidth <= 760 || (matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) <= 760);
     let knop = null, paneel = null;
 
