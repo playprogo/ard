@@ -129,6 +129,8 @@ addEventListener('DOMContentLoaded',function(){var b=document.createElement('div
         .cmd-box { cursor: pointer; border: 1px solid #333; border-radius: 6px; padding: 8px; user-select: none; }
         button, .cmd-box { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
         /* 📱 TELEFOON: de panelen onder elkaar, grotere knoppen, en geen inzoomen bij het typen */
+        /* 📱 telefoon: het toernooi-bord niet over de titel, maar netjes onderaan de pagina */
+        @media (max-width: 760px) { #toernooiBord { position: static !important; transform: none !important; margin: 10px auto !important; width: max-content; max-width: 94vw; } }
         @media (max-width: 640px) {
             body { padding: 8px; }
             .game-container { padding: 12px; border-radius: 10px; }
@@ -663,5 +665,6 @@ addEventListener('DOMContentLoaded',function(){var b=document.createElement('div
 <script src="mmshow.js" data-game="ag"></script>
 <script src="mmhubstijl.js"></script>
 <script src="mmiconen.js" data-waar="body"></script>   <!-- 🔣 emoji's → iconen (ook in de game zelf) -->   <!-- ✨ Dev Hub-stijl voor de gedeelde M&M-schermen -->
+<script src="mmdock.js" data-plek="right:10px;bottom:10px"></script>   <!-- 📱 op een telefoon: alle zwevende knoppen achter één ☰-knop -->
 </body>
 </html>
